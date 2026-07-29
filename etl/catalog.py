@@ -72,11 +72,19 @@ MODEL = [
     ("dim_property_type", "2-dimension", "one type", "his scope filter",
      "", "gap", "residential + small office ONLY (he ruled out big office / data centre)", ""),
     ("dim_time", "2-dimension", "one period", "the evolution axis",
-     "", "gap", "evolution of pricing; yearly for cadastre/income, monthly for tx", ""),
+     "re_fact_price_series", "partial",
+     "evolution of pricing; yearly for cadastre/income/asking, monthly for tx",
+     "the year axis now exists but is RAGGED: asking 2009-2015, selling 2007-2011, "
+     "rent 2007-2025, notarial 2021-2026. Almost nothing overlaps, so a single chart "
+     "spanning them is four different measurements wearing one line"),
     # ---- layer 1: facts ----
     ("fact_listing", "1-fact", "property x source x sighting", "on-market observation",
      "listing_observation", "partial", "asking price / m2 / type, deduped across portals",
-     "all obs in one 44-min window -> NO time depth yet; sale-only, no rent"),
+     "TWO POPULATIONS, and they must never be summed blind. Live crawl = one window, "
+     "2026-07-28 on. Archival = idealista via the Internet Archive, crawl_run_id LIKE "
+     "'archive:%', 2019-2024, page one of a relevance sort so a SAMPLE not a census. "
+     "~6 sightings per advert, so count adverts not rows. listings_fact filters archival "
+     "out of the current market on purpose"),
     ("fact_transaction", "1-fact", "barri x month x type", "realised demand",
      "re_transactions", "built", "notarial transaction counts; the demand signal",
      "~49% of monthly cells suppressed as '..' (small counts) -> nulls not zeros"),
@@ -85,8 +93,12 @@ MODEL = [
      "cedula + energy certs, legally pre-listing = who is about to sell/let",
      "resolves at BARRI not address (portals hide door number) - a wall, not TODO"),
     ("fact_rent", "1-fact", "barri x quarter", "yield input",
-     "", "gap", "renting decision; INCASOL registered rents + SERPAVI legal cap",
-     "portal ASKING rent is legally invalid here (zona tensionada) - use registered only"),
+     "re_fact_price_series", "partial",
+     "renting decision; INCASOL registered contract rents 2007-2025 are IN, SERPAVI "
+     "legal cap is still out",
+     "portal ASKING rent is legally invalid here (zona tensionada) - use registered only. "
+     "What landed is CITY grain, one figure per year for all of Barcelona, so it cannot "
+     "yield a per-barri or per-property number. metric='rent_eur_month'"),
     ("fact_tenancy", "1-fact", "property x time", "the 'with tenants' state",
      "", "gap", "occupied?, lease, rent, tenant risk - CENTRAL to his decision",
      "first-party / licensed; essentially no free source at property grain"),
@@ -117,6 +129,22 @@ MODEL = [
      "of the estimate, so only ~2% of stock falls below its own band"),
     ("signal_yield", "3-signal", "barri", "the landlord decision",
      "", "gap", "gross yield = registered rent / price; blocked on fact_rent", ""),
+    ("signal_price_series", "3-signal", "barri x year x metric", "evolution of pricing",
+     "re_fact_price_series", "built",
+     "the brief's FIRST clause. Asking EUR/m2 per barri 2009-2015 (idealista's own "
+     "figures, published by the Ajuntament), the selling-side index 2007-2011, and "
+     "INCASOL registered rent 2007-2025",
+     "READ `unit`, NEVER infer it from the name: this table mixes EUR/m2, EUR total, an "
+     "index and a percentage. Three of these series were originally mislabelled as euros "
+     "when they are index values. codi_barri=0 means the whole city, not a barri. "
+     "Coverage stops in 2015 on the asking side and there is no bridge to the live crawl"),
+    ("agency_commentary", "0-source", "one article", "how the competition reads the market",
+     "agency_commentary", "built",
+     "agency-published market writing, harvested from the sitemap the agency advertises; "
+     "the reasoning behind the stock, which no portal feed carries",
+     "SOMEONE ELSE'S WRITING. Every row carries publisher, url and published_at because "
+     "anything downstream quotes and links, never restates. Not a market measurement and "
+     "must never be charted as one"),
     # ---- cross-cutting + named-but-empty (the value) ----
     ("bridge_postcode_barri", "2-dimension", "postcode x barri", "weighted M:N overlay",
      "re_postcode_barri", "built", "join listings (postcode) to barri analytics; use weights",

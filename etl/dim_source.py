@@ -154,7 +154,47 @@ def main() -> None:
         licence="open", status="ingested",
         rows_in_lake=obs_rows("idealista"), computed_at=now))
 
+    def series_rows(metric_like):
+        if "re_fact_price_series" not in tbls:
+            return 0
+        return db.open_table("re_fact_price_series").to_lance().count_rows(
+            filter=f"metric LIKE '{metric_like}'")
+
+    rows.append(dict(
+        source_key="opendata:price_series",
+        name="Open Data BCN, price series per barri",
+        provider="Ajuntament de Barcelona", domain="value", grain="barri",
+        what_it_carries="asking EUR/m2 per barri 2009-2015 (idealista's own figures, "
+                        "published by the city) and the selling-side index 2007-2011; "
+                        "the evolution axis the model had no source for",
+        licence="open", status="ingested",
+        rows_in_lake=series_rows("%selling%") + series_rows("asking%"), computed_at=now))
+
+    rows.append(dict(
+        source_key="incasol:rent",
+        name="INCASOL rental deposit registry",
+        provider="Generalitat de Catalunya", domain="rent", grain="municipality",
+        what_it_carries="registered contract rents 2007-2025 with the contract count "
+                        "behind each figure; the rent actually agreed, not the asked",
+        licence="open", status="ingested",
+        rows_in_lake=series_rows("rent%"), computed_at=now))
+
+    rows.append(dict(
+        source_key="agency:commentary",
+        name="Agency market commentary",
+        provider="Engel & Voelkers, via its own sitemap", domain="qualitative",
+        grain="article",
+        what_it_carries="market writing published by competing agencies: how they read "
+                        "the city, and what they tell owners about timing",
+        licence="open", status="ingested",
+        rows_in_lake=count("agency_commentary"), computed_at=now))
+
+    # A curated row whose data has since landed must stop advertising itself as a gap.
+    # INCASOL sat here as "open, available" for exactly as long as nobody fetched it.
+    landed = {"INCASOL rental deposit registry", "INCASÒL rental deposit registry"}
     for c in CURATED:
+        if c["name"] in landed:
+            continue
         rows.append(dict(source_key=f"curated:{c['name'][:24]}", rows_in_lake=0,
                          computed_at=now, **c))
 

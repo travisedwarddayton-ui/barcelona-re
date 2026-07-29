@@ -44,6 +44,7 @@ import datetime as dt
 import hashlib
 import itertools
 import math
+import os
 import pathlib
 import re
 import sys
@@ -66,6 +67,14 @@ DST = "listings_fact"
 # the current-market figures and nothing on screen would show it had happened.
 # A historical build is a separate, deliberate job, not a side effect of this one.
 ARCHIVE_PREFIX = "archive:"
+
+# Opt-in, and it stays opt-in. Including archival sightings is what gives per-unit price
+# history: an advert seen in 2019 and one seen today can resolve to the same block_key,
+# and that is the only asking history this project can obtain. The cost is that the fact
+# table stops being purely "what is on the market now", so every row gains
+# currently_listed and every current-market read has to filter on it. Turning this on
+# without that filter in place silently adds sold stock to the headline count.
+INCLUDE_ARCHIVAL = os.environ.get("INCLUDE_ARCHIVAL", "") == "1"
 
 MERGE_AT = 6
 STRICT_AT = 9          # required when neither row carries usable image evidence
@@ -119,6 +128,8 @@ FACT = pa.schema([
     ("price_unit",        pa.string()),
     ("currency",          pa.string()),
     ("status",            pa.string()),   # active | not_seen_last_crawl
+    ("currently_listed",  pa.bool_()),    # has at least one NON-archival sighting
+    ("n_archival",        pa.int32()),    # sightings from the Internet Archive
 
     ("n_sources",         pa.int32()),
     ("sources",           pa.list_(pa.string())),
@@ -286,6 +297,13 @@ def load(_s: S) -> S:
     t = db.open_table(SRC)
     cols = [f.name for f in t.schema]          # images included; we carry them forward
     obs = t.to_lance().to_table(columns=cols).to_pylist()
+    if INCLUDE_ARCHIVAL:
+        arch = sum(1 for o in obs
+                   if str(o.get("crawl_run_id") or "").startswith(ARCHIVE_PREFIX))
+        return {"obs": obs,
+                "log": [f"loaded {len(obs):,} observations",
+                        f"INCLUDING {arch:,} archival sightings: rows will carry "
+                        f"currently_listed, and every current-market read MUST filter on it"]}
     live = [o for o in obs if not str(o.get("crawl_run_id") or "").startswith(ARCHIVE_PREFIX)]
     held = len(obs) - len(live)
     return {"obs": live,
@@ -460,6 +478,13 @@ def aggregate(s: S) -> S:
             "currency": "EUR",
             "status": ("active" if ms[-1]["observed_at"] == latest_crawl
                        else "not_seen_last_crawl"),
+            # A property is on the market now only if something other than the archive
+            # has seen it. An advert last sighted by a 2019 capture is history, not stock.
+            "currently_listed": any(
+                not str(o.get("crawl_run_id") or "").startswith(ARCHIVE_PREFIX) for o in ms),
+            "n_archival": sum(
+                1 for o in ms
+                if str(o.get("crawl_run_id") or "").startswith(ARCHIVE_PREFIX)),
             "n_sources": len({o["source_id"] for o in ms}),
             "sources": sorted({o["source_id"] for o in ms}),
             "source_domains": sorted({o.get("source_domain") or "" for o in ms} - {""}),
