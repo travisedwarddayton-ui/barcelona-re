@@ -96,9 +96,16 @@ MODEL = [
      "re_fact_price_series", "partial",
      "renting decision; INCASOL registered contract rents 2007-2025 are IN, SERPAVI "
      "legal cap is still out",
-     "portal ASKING rent is legally invalid here (zona tensionada) - use registered only. "
-     "What landed is CITY grain, one figure per year for all of Barcelona, so it cannot "
-     "yield a per-barri or per-property number. metric='rent_eur_month'"),
+     "TWO RENT SERIES, and they must never be summed or divided into each other. "
+     "(1) re_fact_price_series metric='rent_eur_month' is INCASOL registered CONTRACT "
+     "rent, the legally meaningful figure under the rent cap, CITY grain only, one figure "
+     "per year for all of Barcelona, so it cannot yield a per-barri or per-property "
+     "number. (2) listing_observation transaction_type='rent_long' with an archive: "
+     "crawl_run_id is 5,342 ASKING rents from the Internet Archive, and a portal asking "
+     "rent is not lawful rent here (zona de mercat residencial tens: capped at the lower "
+     "of the previous contract and the reference index). Worse for yield, the archival "
+     "sale and rent surfaces peak in DIFFERENT years - sale 2022/2024, rent 2021 - so "
+     "pairing them prices two markets that never coexisted. No asking yield from this."),
     ("fact_tenancy", "1-fact", "property x time", "the 'with tenants' state",
      "", "gap", "occupied?, lease, rent, tenant risk - CENTRAL to his decision",
      "first-party / licensed; essentially no free source at property grain"),

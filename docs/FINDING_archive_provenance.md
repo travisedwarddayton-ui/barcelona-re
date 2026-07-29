@@ -95,6 +95,43 @@ re-run will **not** remove the bad rows — they are simply never matched. Delet
 the same shape as the defect recorded in `FINDING_listing_status.md`: a fix that looks
 applied and is not.
 
+## What the completed load produced
+
+```
+sightings          19,557        distinct adverts   5,148
+sale               14,215        distinct blocks    4,840
+rent_long           5,342
+```
+
+idealista is now the third largest source in an evidence layer of 82,777 rows, behind
+fotocasa (37,820) and pisos (25,288) and far ahead of habitaclia (112).
+
+Sightings by year and surface, which is the table to read before using any of it:
+
+| year | sale | rent |
+|---|---|---|
+| 2015 | 150 | 748 |
+| 2019 | 990 | 30 |
+| 2020 | 1,140 | 123 |
+| 2021 | 300 | **4,369** |
+| 2022 | **7,308** | 67 |
+| 2023 | 60 | 5 |
+| 2024 | 4,267 | 0 |
+
+**THE TRAP: the two surfaces peak in different years and barely coexist.** Sale is
+concentrated in 2022 and 2024; rent is concentrated in 2021. In the year rent is richest
+there are 300 sale sightings, and in the year sale is richest there are 67 rent. So an
+asking yield computed from this corpus — asking rent over asking price — would be pairing
+two years that were never the same market, on top of the fact that a Barcelona asking rent
+is not a lawful rent at all. Do not compute one. The only defensible yield input remains
+the INCASOL registered series, and that is citywide.
+
+A second thing the run settled: capture quality tracks the ERA, not the surface. Both
+surfaces are unreadable JS shells from 2022 onward on rent and from 2025 onward on sale,
+and both are readable through 2016-2021. Judging either surface from its newest captures
+inverts the answer, which happened twice during this load: the rent surface was called
+barren at capture 200 having produced 5 cards, and went on to produce 5,342.
+
 ## Still open
 
 * 2012–2015 markup is a different shape and yields no cards under the current contract.
