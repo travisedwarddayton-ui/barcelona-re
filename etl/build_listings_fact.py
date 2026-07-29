@@ -57,6 +57,16 @@ LAKE = pathlib.Path("/mnt/projects/Deathstar-Lakehouse/lance/Bartholdi")
 SRC = "listing_observation"
 DST = "listings_fact"
 
+# listings_fact answers "what is on the market now", and every surface in the app reads
+# it that way: the sourcing grid, the ACM comps, the heat map and the headline count.
+# etl/idealista_archive.py lands sightings captured by the Internet Archive as far back
+# as 2015, stamped crawl_run_id="archive:<capture>". Those are real observations and the
+# evidence layer is the right place for them, but an advert that existed in 2018 is not
+# stock a buyer can bid on today. Without this gate the next rebuild would fold them into
+# the current-market figures and nothing on screen would show it had happened.
+# A historical build is a separate, deliberate job, not a side effect of this one.
+ARCHIVE_PREFIX = "archive:"
+
 MERGE_AT = 6
 STRICT_AT = 9          # required when neither row carries usable image evidence
 MAX_CLUSTER = 6        # above this, a cluster must be held together by images
@@ -276,7 +286,12 @@ def load(_s: S) -> S:
     t = db.open_table(SRC)
     cols = [f.name for f in t.schema]          # images included; we carry them forward
     obs = t.to_lance().to_table(columns=cols).to_pylist()
-    return {"obs": obs, "log": [f"loaded {len(obs):,} observations"]}
+    live = [o for o in obs if not str(o.get("crawl_run_id") or "").startswith(ARCHIVE_PREFIX)]
+    held = len(obs) - len(live)
+    return {"obs": live,
+            "log": [f"loaded {len(live):,} live observations",
+                    f"held back {held:,} archival sightings (crawl_run_id "
+                    f"{ARCHIVE_PREFIX}*): this table is the CURRENT market"]}
 
 
 def block(s: S) -> S:

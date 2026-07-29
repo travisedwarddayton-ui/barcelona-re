@@ -30,6 +30,7 @@ from lakehouse import sql                                    # noqa: E402
 LAKE = pathlib.Path("/mnt/projects/Deathstar-Lakehouse/lance/Bartholdi")
 MANIFEST = pathlib.Path("/mnt/coldtier/barcelona-re/manifest.json")
 DST = "re_dim_source"
+SRC_OBS = "listing_observation"      # the shared evidence layer; sources are subsets of it
 
 SCHEMA = pa.schema([
     ("source_key", pa.string()),
@@ -133,6 +134,26 @@ def main() -> None:
         licence="open", status="ingested" if "listings_fact" in tbls else "available",
         rows_in_lake=count("listings_fact"), computed_at=now))
 
+    # idealista, read from the Internet Archive rather than the site. Its own listing
+    # pages answer 403 and robots.txt disallows the paginated surface, so the captures
+    # are the only route to it. A SEPARATE ledger row on purpose: different provider,
+    # different licence, and historical rather than current, none of which is true of
+    # the live multi-portal crawl above.
+    def obs_rows(source_id):
+        if SRC_OBS not in tbls:
+            return 0
+        return db.open_table(SRC_OBS).to_lance().count_rows(
+            filter=f"source_id = '{source_id}'")
+
+    rows.append(dict(
+        source_key="archive:idealista", name="idealista, archived captures",
+        provider="Internet Archive", domain="listings", grain="address",
+        what_it_carries="asking price, surface, rooms and street per advert, as it stood "
+                        "on the capture date; page one of a result set, so a sample and "
+                        "never the whole market",
+        licence="open", status="ingested",
+        rows_in_lake=obs_rows("idealista"), computed_at=now))
+
     for c in CURATED:
         rows.append(dict(source_key=f"curated:{c['name'][:24]}", rows_in_lake=0,
                          computed_at=now, **c))
@@ -141,7 +162,9 @@ def main() -> None:
     (tbl.merge_insert("source_key").when_matched_update_all()
         .when_not_matched_insert_all().execute(rows))
     print(f"{DST}: {tbl.count_rows()} sources")
-    print(sql("""SELECT status, count(*) n, sum(rows_in_lake) rows FROM re_dim_source
+    # "rows" is a reserved word in current DuckDB, so the summary threw AFTER the write
+    # had already landed: the script looked like it failed while the table was correct.
+    print(sql("""SELECT status, count(*) n, sum(rows_in_lake) AS n_rows FROM re_dim_source
                  GROUP BY 1 ORDER BY 1""", db="Bartholdi").to_pandas().to_string(index=False))
 
 
