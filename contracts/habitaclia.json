@@ -1,0 +1,114 @@
+{
+  "source_id": "habitaclia",
+  "base_url": "https://www.habitaclia.com",
+  "strategy": "html_crawl",
+  "list_urls": {
+    "sale": "https://www.habitaclia.com/viviendas-barcelona.htm",
+    "rent_long": "https://www.habitaclia.com/alquiler-barcelona.htm"
+  },
+  "page_template": "{url_stem}-{page}.htm",
+  "card_selector": "article[data-id]",
+  "rate_limit_rps": 0.33,
+  "max_pages": 5,
+  "coverage_threshold": 0.6,
+  "version": 2,
+  "notes": "Richest of the three. Every card carries a full data-* set: id, href, transaction, property subtype, professional vs private, publisher. Read attributes first and fall back to text only for the measures. STRUCTURALLY INCOMPLETE: hard 5-page / 80-listing ceiling per URL against 14,673 declared. Its district search exists only on m.habitaclia.com and returns an empty shell, so no partition space is reachable. Kept as a second-opinion source for cross-portal dedup (it supplied the phash matches on pelai, rocafort, rossello), NOT as an inventory source.",
+  "fields": {
+    "source_listing_id": {
+      "mode": "attr",
+      "attr": "data-id"
+    },
+    "url": {
+      "mode": "attr",
+      "attr": "data-href"
+    },
+    "transaction_type": {
+      "mode": "attr",
+      "attr": "data-transaction",
+      "map": {
+        "SALE": "sale",
+        "RENT": "rent_long",
+        "TRANSFER": "sale"
+      }
+    },
+    "property_type": {
+      "mode": "attr",
+      "attr": "data-propertysubtype",
+      "map": {
+        "FLAT": "flat",
+        "HOUSE": "house",
+        "PENTHOUSE": "penthouse",
+        "DUPLEX": "duplex",
+        "STUDIO": "studio",
+        "LOFT": "loft",
+        "GROUND_FLOOR": "ground_floor",
+        "CHALET": "house",
+        "OFFICE": "office",
+        "PREMISES": "retail",
+        "LAND": "land",
+        "BUILDING": "building",
+        "GARAGE": "garage",
+        "STORAGE": "storage"
+      }
+    },
+    "agent_type": {
+      "mode": "attr",
+      "attr": "data-esparticular",
+      "map": {
+        "PROFESSIONAL": "agency",
+        "PARTICULAR": "private"
+      }
+    },
+    "condition": {
+      "mode": "attr",
+      "attr": "data-selltype"
+    },
+    "price": {
+      "mode": "regex",
+      "pattern": "(\\d{1,3}(?:\\.\\d{3})+)\\s*€(?!\\s*/)"
+    },
+    "price_per_m2": {
+      "mode": "regex",
+      "pattern": "([\\d.]+)\\s*€\\s*/\\s*m"
+    },
+    "built_m2": {
+      "mode": "regex",
+      "pattern": "(\\d+)\\s*m\\s*2\\b"
+    },
+    "rooms": {
+      "mode": "regex",
+      "pattern": "(\\d+)\\s*habitacion"
+    },
+    "baths": {
+      "mode": "regex",
+      "pattern": "(\\d+)\\s*baño"
+    },
+    "barri_raw": {
+      "mode": "regex",
+      "pattern": "Barcelona\\s*[-–—]\\s*([A-ZÀ-ÿ][^0-9]{2,40}?)(?:\\s{2,}|$|\\s+\\d)"
+    },
+    "title": {
+      "mode": "css_text",
+      "selector": "h2, h3"
+    },
+    "address_raw": {
+      "mode": "regex",
+      "pattern": "((?:Carrer|Calle|Avinguda|Avenida|Passeig|Paseo|Rambla|Ronda|Plaça|Plaza|Travessera|Via)\\s+[^,\\.]{2,50})"
+    },
+    "agent_name": {
+      "mode": "css_attr",
+      "selector": "a[href*='/inmobiliaria-']",
+      "attr": "href"
+    }
+  },
+  "image": {
+    "selector": "img",
+    "attr": "src",
+    "max_images": 6,
+    "exclude_substrings": [
+      "hab_logos",
+      "logo",
+      "static.habimg.com/hab_"
+    ]
+  }
+}

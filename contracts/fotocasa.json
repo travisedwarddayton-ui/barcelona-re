@@ -1,0 +1,274 @@
+{
+  "source_id": "fotocasa",
+  "base_url": "https://www.fotocasa.es",
+  "strategy": "json_script",
+  "list_urls": {
+    "sale": "https://www.fotocasa.es/es/comprar/viviendas/barcelona-capital/{partition}/l",
+    "rent_long": "https://www.fotocasa.es/es/alquiler/viviendas/barcelona-capital/{partition}/l"
+  },
+  "page_template": "{url}/{page}",
+  "card_selector": "__initial_props__",
+  "records_path": "initialSearch.result.realEstates",
+  "rate_limit_rps": 0.33,
+  "max_pages": 40,
+  "coverage_threshold": 0.6,
+  "version": 5,
+  "notes": "fotocasa server renders exactly ONE card into the DOM and ships the other thirty inside <script type='application/json' id='__initial_props__'>. Scraping the markup got 14 percent coverage; reading the payload gets everything the platform itself holds, including numeric prices, zip code, lat/lon, listing age, price cuts and isRentedWithTenants. Nothing here binds to a CSS class, so a redesign of the page does not break it. Partitioned by barri: unpartitioned pagination reached only 7,315 unique ads against a claimed 14,678 city total, so the query space is split 84 ways to get under the ceiling.",
+  "keep_raw": [
+    "id",
+    "realEstateAdId",
+    "publisherId",
+    "clientId",
+    "isOccupied",
+    "isBareOwnership",
+    "isTemporaryRental",
+    "hasVideo",
+    "isOpportunity",
+    "minPrice",
+    "periodicityId",
+    "subtypeId",
+    "typeId"
+  ],
+  "fields": {
+    "source_listing_id": {
+      "mode": "json",
+      "path": "id"
+    },
+    "url": {
+      "mode": "json",
+      "path": "detail.es-ES"
+    },
+    "price": {
+      "mode": "json",
+      "path": "price"
+    },
+    "raw_price": {
+      "mode": "json",
+      "path": "rawPrice"
+    },
+    "price_reduced": {
+      "mode": "json",
+      "path": "reducedPrice"
+    },
+    "built_m2": {
+      "mode": "json_kv",
+      "path": "features",
+      "key": "surface"
+    },
+    "rooms": {
+      "mode": "json_kv",
+      "path": "features",
+      "key": "rooms"
+    },
+    "baths": {
+      "mode": "json_kv",
+      "path": "features",
+      "key": "bathrooms"
+    },
+    "floor": {
+      "mode": "json_kv",
+      "path": "features",
+      "key": "floor"
+    },
+    "condition": {
+      "mode": "json_kv",
+      "path": "features",
+      "key": "conservationStatus"
+    },
+    "postcode": {
+      "mode": "json",
+      "path": "address.zipCode"
+    },
+    "barri_raw": {
+      "mode": "json",
+      "path": "address.neighborhood"
+    },
+    "lat": {
+      "mode": "json",
+      "path": "coordinates.latitude"
+    },
+    "lon": {
+      "mode": "json",
+      "path": "coordinates.longitude"
+    },
+    "address_raw": {
+      "mode": "json",
+      "path": "address.street"
+    },
+    "property_type": {
+      "mode": "json",
+      "path": "buildingSubtype",
+      "map": {
+        "Flat": "flat",
+        "House": "house",
+        "Penthouse": "penthouse",
+        "Duplex": "duplex",
+        "Studio": "studio",
+        "Loft": "loft",
+        "GroundFloor": "ground_floor",
+        "Chalet": "house",
+        "Office": "office",
+        "Premise": "retail",
+        "Land": "land",
+        "Building": "building",
+        "Garage": "garage",
+        "Storage": "storage",
+        "Attic": "penthouse",
+        "Apartment": "flat",
+        "Study": "studio",
+        "GroundFloorWithGarden": "ground_floor",
+        "House_Chalet": "house",
+        "SemidetachedHouse": "house",
+        "TerracedHouse": "house",
+        "CountryHouse": "house",
+        "Tower": "house",
+        "Villa": "house"
+      }
+    },
+    "transaction_type": {
+      "mode": "json",
+      "path": "transactionTypeId",
+      "map": {
+        "1": "sale",
+        "3": "rent_long",
+        "7": "rent_seasonal"
+      }
+    },
+    "agent_type": {
+      "mode": "json",
+      "path": "clientType",
+      "map": {
+        "professional": "agency",
+        "private": "private"
+      }
+    },
+    "agent_name": {
+      "mode": "json",
+      "path": "clientAlias"
+    },
+    "title": {
+      "mode": "json",
+      "path": "location"
+    },
+    "description": {
+      "mode": "json",
+      "path": "description"
+    },
+    "listed_ts": {
+      "mode": "json",
+      "path": "dateOriginal.timestamp"
+    },
+    "listed_since_days": {
+      "mode": "json",
+      "path": "dateOriginal.diff"
+    },
+    "is_rented_with_tenants": {
+      "mode": "json",
+      "path": "isRentedWithTenants"
+    },
+    "is_new_construction": {
+      "mode": "json",
+      "path": "isNewConstruction"
+    },
+    "is_auctioned": {
+      "mode": "json",
+      "path": "isAuctioned"
+    }
+  },
+  "image": {
+    "mode": "json_list",
+    "path": "multimedia",
+    "field": "src",
+    "where": [
+      "type",
+      "image"
+    ],
+    "limit": 6
+  },
+  "partitions": [
+    "baro-de-viver",
+    "barri-de-les-corts",
+    "barri-gotic",
+    "can-baro",
+    "can-peguera",
+    "canyelles",
+    "ciutat-meridiana",
+    "ciutat-vella",
+    "diagonal-mar-i-el-front-maritim-del-poblenou",
+    "dreta-de-l-eixample",
+    "eixample",
+    "el-baix-guinardo",
+    "el-besos-i-el-maresme",
+    "el-bon-pastor",
+    "el-camp-d-en-grassot-i-gracia-nova",
+    "el-camp-de-l-arpa-del-clot",
+    "el-carmel",
+    "el-clot",
+    "el-coll",
+    "el-congres-i-els-indians",
+    "el-guinardo",
+    "el-parc-i-la-llacuna-del-poblenou",
+    "el-poble-sec-parc-de-montjuic",
+    "el-poblenou",
+    "el-putget-i-el-farro",
+    "el-raval",
+    "el-turo-de-la-peira",
+    "fort-pienc",
+    "gracia",
+    "horta",
+    "horta-guinardo",
+    "hostafrancs",
+    "l-antiga-esquerra-de-l-eixample",
+    "la-barceloneta",
+    "la-bordeta",
+    "la-clota",
+    "la-font-d-en-fargues",
+    "la-font-de-la-guatlla",
+    "la-guineueta",
+    "la-marina-del-port",
+    "la-marina-del-prat-vermell",
+    "la-maternitat-i-sant-ramon",
+    "la-nova-esquerra-de-l-eixample",
+    "la-prosperitat",
+    "la-sagrera",
+    "la-salut",
+    "la-teixonera",
+    "la-trinitat-nova",
+    "la-vall-d-hebron",
+    "la-verneda-i-la-pau",
+    "la-vila-olimpica-del-poblenou",
+    "les-corts",
+    "les-roquetes",
+    "les-tres-torres",
+    "montbau",
+    "navas",
+    "nou-barris",
+    "pedralbes",
+    "porta",
+    "provencals-del-poblenou",
+    "sagrada-familia",
+    "sant-andreu",
+    "sant-andreu-de-palomar",
+    "sant-antoni",
+    "sant-genis-dels-agudells",
+    "sant-gervasi-galvany",
+    "sant-gervasi-i-la-bonanova",
+    "sant-marti",
+    "sant-marti-de-provencals",
+    "sant-pere-sta-caterina-i-la-ribera",
+    "sants",
+    "sants-badal",
+    "sants-montjuic",
+    "sarria",
+    "sarria-sant-gervasi",
+    "torre-baro",
+    "trinitat-vella",
+    "vallbona",
+    "vallcarca-i-els-penitents",
+    "vallvidrera-tibidabo-les-planes",
+    "verdum",
+    "vila-de-gracia",
+    "vilapicina-i-la-torre-llobeta",
+    "zona-franca-port"
+  ]
+}

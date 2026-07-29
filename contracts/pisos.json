@@ -1,0 +1,129 @@
+{
+  "source_id": "pisos",
+  "base_url": "https://www.pisos.com",
+  "strategy": "html_crawl",
+  "list_urls": {
+    "sale": "https://www.pisos.com/venta/pisos-{partition}/",
+    "rent_long": "https://www.pisos.com/alquiler/pisos-{partition}/"
+  },
+  "page_template": "{url}{page}/",
+  "card_selector": ".ad-preview",
+  "rate_limit_rps": 0.33,
+  "max_pages": 40,
+  "coverage_threshold": 0.6,
+  "version": 8,
+  "notes": "Stable BEM classes, id attribute carries the listing id, data-lnk-href the URL. Notably this is the only one of the three measured that sometimes prints the DOOR NUMBER in the title, which upgrades geo_precision from street to street_number. Partitioned by zone: unpartitioned pagination reached 3,723 of a declared 7,037. Coordinates are NOT in the card markup: every page ships one application/ld+json block per card carrying schema.org GeoCoordinates, joined back to the card on url path.",
+  "fields": {
+    "source_listing_id": {
+      "mode": "attr",
+      "attr": "id"
+    },
+    "url": {
+      "mode": "attr",
+      "attr": "data-lnk-href"
+    },
+    "price": {
+      "mode": "regex",
+      "pattern": "(\\d{1,3}(?:\\.\\d{3})+)\\s*€"
+    },
+    "built_m2": {
+      "mode": "regex",
+      "pattern": "(\\d+)\\s*m²"
+    },
+    "rooms": {
+      "mode": "regex",
+      "pattern": "(\\d+)\\s*habs?\\.?"
+    },
+    "baths": {
+      "mode": "regex",
+      "pattern": "(\\d+)\\s*baños?"
+    },
+    "property_type": {
+      "mode": "regex",
+      "pattern": "\\b(Piso|Casa adosada|Casa pareada|Casa|Ático|Chalet|Dúplex|Estudio|Loft|Local|Oficina|Terreno|Garaje|Trastero)\\b",
+      "map": {
+        "Piso": "flat",
+        "Casa": "house",
+        "Casa adosada": "house",
+        "Casa pareada": "house",
+        "Ático": "penthouse",
+        "Chalet": "house",
+        "Dúplex": "duplex",
+        "Estudio": "studio",
+        "Loft": "loft",
+        "Local": "retail",
+        "Oficina": "office",
+        "Terreno": "land",
+        "Garaje": "garage",
+        "Trastero": "storage",
+        "piso": "flat",
+        "Apartamento": "flat"
+      }
+    },
+    "address_raw": {
+      "mode": "regex",
+      "pattern": "\\ben\\s+((?:Carrer|Calle|Avinguda|Avenida|Passeig|Paseo|Rambla|Ronda|Plaça|Plaza|Travessera|Via|Gran Via)[^(]{3,60})"
+    },
+    "barri_raw": {
+      "mode": "css_regex",
+      "selector": ".ad-preview__subtitle",
+      "pattern": "^([^(]+?)\\s*\\("
+    },
+    "title": {
+      "mode": "css_text",
+      "selector": ".ad-preview__title"
+    },
+    "transaction_type": {
+      "mode": "const",
+      "value": "sale"
+    },
+    "district_raw": {
+      "mode": "css_regex",
+      "selector": ".ad-preview__subtitle",
+      "pattern": "Distrito\\s+([^.)]+)"
+    }
+  },
+  "image": {
+    "selector": "img",
+    "attr": "src",
+    "max_images": 6,
+    "exclude_substrings": [
+      "logo",
+      "icon",
+      "placeholder"
+    ]
+  },
+  "partitions": [
+    "barcelona_capital_eixample",
+    "barcelona_capital_les_corts",
+    "can_baro",
+    "ciutat_vella",
+    "el_baix_guinardo",
+    "el_camp_de_arpa_del_clot",
+    "el_camp_en_grassot_gracia_nova",
+    "el_carmel",
+    "el_guinardo",
+    "gracia_distrito",
+    "gracia_la_salut",
+    "horta_guinardo",
+    "la_dreta_de_eixample",
+    "la_sagrada_familia",
+    "la_vila_de_gracia",
+    "mataro",
+    "nou_barris",
+    "sabadell",
+    "sant_andreu",
+    "sant_marti",
+    "sants_montjuic",
+    "sarria_sant_gervasi",
+    "terrassa"
+  ],
+  "ld_json": {
+    "join": "url",
+    "fields": {
+      "lat": "geo.latitude",
+      "lon": "geo.longitude",
+      "address_raw": "name"
+    }
+  }
+}
