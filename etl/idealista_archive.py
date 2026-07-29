@@ -90,7 +90,7 @@ def fetch(url: str, tries: int = 4) -> str | None:
     for attempt in range(tries):
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=45) as r:
                 return r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             if e.code not in RETRY_STATUS or attempt == tries - 1:
@@ -103,7 +103,8 @@ def fetch(url: str, tries: int = 4) -> str | None:
     return None
 
 
-def snapshots(surface_url: str, since: str = "2015") -> list[tuple[str, str]]:
+def snapshots(surface_url: str, since: str = "2015",
+              until: str = "9999") -> list[tuple[str, str]]:
     """(timestamp, original_url) for every 200 capture, NEWEST FIRST.
 
     Ordering and the floor are both load-bearing, learned from a run that spent 38
@@ -123,7 +124,7 @@ def snapshots(surface_url: str, since: str = "2015") -> list[tuple[str, str]]:
     if not body:
         return []
     rows = json.loads(body)[1:]
-    keep = {(r[0], r[1]) for r in rows if r[0][:4] >= since}
+    keep = {(r[0], r[1]) for r in rows if since <= r[0][:4] <= until}
     return sorted(keep, reverse=True)
 
 
@@ -291,14 +292,20 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0, help="max captures per surface")
     ap.add_argument("--write", action="store_true", help="land it; default is a dry run")
     ap.add_argument("--sleep", type=float, default=BASE_SLEEP)
+    ap.add_argument("--surfaces", default="", help="comma list of SURFACES keys; default all")
     ap.add_argument("--since", default="2015",
                     help="skip captures before this year; the contract cannot read them")
+    ap.add_argument("--until", default="9999",
+                    help="skip captures after this year. Resume window: a run that wedges "
+                         "part way can be restarted over what it did not reach, instead of "
+                         "refetching an hour of captures already landed.")
     a = ap.parse_args()
 
     all_rows, pending, landed = [], [], 0
     stats = {"captures": 0, "shells": 0, "failed": 0, "cards": 0}
-    for transaction, surface in SURFACES.items():
-        snaps = snapshots(surface, since=a.since)
+    want = [x.strip() for x in a.surfaces.split(",") if x.strip()] or list(SURFACES)
+    for transaction, surface in [(k, SURFACES[k]) for k in want]:
+        snaps = snapshots(surface, since=a.since, until=a.until)
         if a.limit and len(snaps) > a.limit:
             # spread the sample across the whole capture range. Taking the first N would
             # take only 2012-2013, whose markup this contract does not read, and would
@@ -326,6 +333,13 @@ def main() -> None:
                 stats["cards"] += len(got)
                 print(f"  [{i:>4}/{len(snaps)}] {ts}  {len(got):>3} cards  "
                       f"coverage {sum(g['extract_coverage'] for g in got)/len(got):.2f}")
+            # Position prints on a fixed beat, NOT only when a capture yields cards. The
+            # first version printed only on cards or failures, so a run of JS shells and a
+            # wedged process produced identical output: nothing. One of these runs hung for
+            # 21 minutes and looked exactly like healthy work through a long shell stretch.
+            if i % 20 == 0:
+                print(f"  [{i:>4}/{len(snaps)}] {ts}  ..{stats['cards']:,} cards, "
+                      f"{stats['shells']:,} shells, {stats['failed']:,} failed")
             if a.write and stats["captures"] % FLUSH_EVERY == 0 and pending:
                 landed += flush(pending)
                 print(f"    ... flushed, {landed:,} sightings landed so far")
