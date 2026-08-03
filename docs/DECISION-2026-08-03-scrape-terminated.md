@@ -162,5 +162,14 @@ Travis has a Barcelona real estate meeting in the week of 2026-08-10 per session
 notes. Confirm that date before treating it as a deadline. The data currently in
 the app is complete and current as of 2026-08-03 09:27, so a pause in crawling
 does not degrade what is on screen, it only stops the price-change time series
-from extending. That series is the product differentiator, so this should not
-stay off indefinitely.
+from extending.
+
+**Confirmed by Travis on 2026-08-03, after the stop: the BRI app does not need
+data updates right now. Do NOT treat resuming the scrape as urgent or re-enable
+it on your own initiative.** It stays off until he asks for it. The price-change
+series is the product differentiator long term, so it should not be forgotten
+either, but there is no deadline on it and no reason to rush the fixes above.
+
+Nothing is growing while the scrape is off, so the 85% disk figure is now static
+rather than climbing. The roughly 200 GB of superseded fragments can be reclaimed
+whenever convenient; it is no longer a race against the next 04:00 run.
